@@ -185,7 +185,8 @@ public final class Main {
             case "stock"->"SELECT p.place_no,p.delivref,s.storname,pr.prodname,p.qty placed,p.qty-COALESCE(SUM(m.qty),0) remaining FROM placements p JOIN stores s ON s.store_no=p.store_no JOIN products pr ON pr.prodcode=p.prodcode LEFT JOIN movements m ON m.place_no=p.place_no GROUP BY p.place_no";
             case "overdue"->"SELECT m.move_no,s.storname,m.eventdt,DATE_ADD(m.eventdt,INTERVAL p.due_days DAY) due_date,ROUND(m.qty*m.saleprc*(1-p.commrate/100),2)-COALESCE(SUM(r.amount),0) balance FROM movements m JOIN placements p ON p.place_no=m.place_no JOIN stores s ON s.store_no=p.store_no LEFT JOIN remittances r ON r.move_no=m.move_no WHERE m.movetype='Sale' GROUP BY m.move_no HAVING due_date<CURDATE() AND balance>0";
             default->"SELECT DATE_FORMAT(eventdt,'%Y-%m') month,COUNT(*) sale_lines,SUM(qty) units,ROUND(SUM(qty*saleprc),2) gross FROM movements WHERE movetype='Sale' GROUP BY DATE_FORMAT(eventdt,'%Y-%m') ORDER BY month";};
-        Path dir=Path.of("exports");Files.createDirectories(dir);Path file=dir.resolve(view+"-"+LocalDate.now()+".csv");
+        Path dir=Path.of("exports");Path file=dir.resolve(view+"-"+LocalDate.now()+".csv");
+        try{Files.createDirectories(dir);}catch(IOException e){throw new SQLException("Could not create export directory: "+e.getMessage(),e);}
         try(PreparedStatement ps=db.prepareStatement(sql);ResultSet rs=ps.executeQuery();var w=Files.newBufferedWriter(file,StandardCharsets.UTF_8)){
             ResultSetMetaData md=rs.getMetaData();for(int i=1;i<=md.getColumnCount();i++){if(i>1)w.write(',');w.write(csv(md.getColumnLabel(i)));}w.newLine();
             while(rs.next()){for(int i=1;i<=md.getColumnCount();i++){if(i>1)w.write(',');w.write(csv(rs.getString(i)));}w.newLine();}
