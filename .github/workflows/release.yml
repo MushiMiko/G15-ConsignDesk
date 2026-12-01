@@ -34,7 +34,7 @@ jobs:
           jpackage --type app-image --name ConsignDesk --input package-input
           --main-jar consigndesk-1.0.0.jar
           --main-class ph.edu.ccim.consigndesk.Main
-          --dest dist --win-console
+          --dest dist
       - name: Add configuration starter and launcher
         shell: pwsh
         run: |

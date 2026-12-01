@@ -1,6 +1,6 @@
 # ConsignDesk
 
-A practical Java CLI for the Group 15 consignor case. It connects to the supplied MySQL schema and sample data, keeps the source records intact, and gives the operator a clear route through placements, store sales, returns, receipt allocations and day-to-day reports.
+A desktop Java application for the Group 15 consignor case. It connects to the supplied MySQL schema and sample data, keeps the source records intact, and gives the operator a clear route through placements, store sales, returns, receipt allocations and day-to-day reports.
 
 ## What is included
 
@@ -8,7 +8,7 @@ A practical Java CLI for the Group 15 consignor case. It connects to the supplie
 - New placement recording using historical agreed price, commission and due terms
 - Sale and return recording with placement date and available-quantity checks
 - Remittance allocations with sale-due, receipt consistency and same-store checks
-- Dashboard, store activity, on-hand stock, sales, returns, product performance, overdue balances and monthly reports
+- Desktop dashboard, store activity, on-hand stock, sales, returns, product performance, overdue balances and monthly reports
 - CSV export for sales, stock, overdue balances and monthly summaries
 - Prepared SQL statements and transactions for writes
 - The exact starter schema and educational sample records supplied with the case
@@ -29,9 +29,9 @@ The app works with the initial case design. It does not silently redesign the in
 
 ## Build and run
 
-On Windows, run `build.bat`, then double-click `run.bat`. The packaged `target/consigndesk-1.0.0.jar` is an executable Java archive with the MySQL driver bundled. Java must be installed on the computer running the JAR. GitHub Actions also builds a Windows app bundle with its own Java runtime, plus a launcher and configuration starter.
+On Windows, run `build.bat`, then double-click `run.bat` to open the desktop interface. The packaged `target/consigndesk-1.0.0.jar` is an executable Java archive with the MySQL driver bundled. Java must be installed on the computer running the JAR. GitHub Actions also builds a Windows app bundle with its own Java runtime, plus a launcher and configuration starter.
 
-For the downloaded Windows ZIP, extract it, copy `config.properties.example` to `config.properties`, enter your MySQL credentials, then run `run-windows-app.bat`. You do not need a separate Java installation for that bundle.
+For the downloaded Windows ZIP, extract it, copy `config.properties.example` to `config.properties`, enter your MySQL credentials, then double-click `ConsignDesk.exe` or `run-windows-app.bat`. You do not need a separate Java installation for that bundle. The traditional terminal interface remains available with `java -jar target/consigndesk-1.0.0.jar --cli`.
 
 ```powershell
 .

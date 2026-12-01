@@ -6,5 +6,4 @@ if not exist "config.properties" (
   pause
   exit /b 1
 )
-ConsignDesk.exe
-if errorlevel 1 pause
+start "" "%~dp0ConsignDesk.exe"

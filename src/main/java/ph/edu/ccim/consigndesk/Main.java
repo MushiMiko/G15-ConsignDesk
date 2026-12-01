@@ -16,6 +16,11 @@ public final class Main {
     private static final String C = "\u001b[36m", G = "\u001b[32m", Y = "\u001b[33m", R = "\u001b[31m", M = "\u001b[0m";
 
     public static void main(String[] args) {
+        if (Arrays.asList(args).contains("--cli")) { runCli(); return; }
+        DesktopApp.launch();
+    }
+
+    private static void runCli() {
         System.out.println("\n  CONSIGNDESK  /  Consignment operations\n  ───────────────────────────────────────");
         try {
             db = connect();
