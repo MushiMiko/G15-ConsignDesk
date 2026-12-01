@@ -17,15 +17,23 @@ The app works with the initial case design. It does not silently redesign the in
 
 ## Prerequisites
 
-- Java 21 or newer
-- Apache Maven 3.9+
-- MySQL 8.0+
+- MySQL Server 8.0+ for the database
+- Java 21 and Apache Maven 3.9+ only if building from source
+
+The downloadable Windows app bundle includes its own Java runtime. It does not require Java or Maven to be installed on the demo computer.
 
 ## Set up the database
 
 1. In MySQL Workbench, open `database/initial-schema-and-sample-data.sql`.
 2. Run it once against a new MySQL instance. The script creates and populates `G15_consign`; it is intentionally not a reset script.
-3. Copy `config.properties.example` to `config.properties` and enter your local database username and password. Alternatively set `CONSIGNDESK_DB_URL`, `CONSIGNDESK_DB_USER`, and `CONSIGNDESK_DB_PASSWORD` in the environment.
+3. For normal use, create a limited app login in Workbench rather than putting the MySQL `root` password in the app:
+
+   ```sql
+   CREATE USER 'consigndesk'@'localhost' IDENTIFIED BY 'choose-a-strong-password';
+   GRANT SELECT, INSERT ON G15_consign.* TO 'consigndesk'@'localhost';
+   ```
+
+4. Copy `config.properties.example` to `config.properties` and enter that username and password. Alternatively set `CONSIGNDESK_DB_URL`, `CONSIGNDESK_DB_USER`, and `CONSIGNDESK_DB_PASSWORD` in the environment.
 
 ## Build and run
 
@@ -33,10 +41,21 @@ On Windows, run `build.bat`, then double-click `run.bat` to open the desktop int
 
 For the downloaded Windows ZIP, extract it, copy `config.properties.example` to `config.properties`, enter your MySQL credentials, then double-click `ConsignDesk.exe` or `run-windows-app.bat`. You do not need a separate Java installation for that bundle. The traditional terminal interface remains available with `java -jar target/consigndesk-1.0.0.jar --cli`.
 
+## Demo on another PC
+
+For a remote-control presentation, install and run both MySQL and ConsignDesk on the PC you will control. In Workbench on that PC, run the SQL setup script once, create the app login above, and set `config.properties` beside `ConsignDesk.exe` with:
+
+```properties
+db.url=jdbc:mysql://localhost:3306/G15_consign?serverTimezone=Asia/Manila&useSSL=false&allowPublicKeyRetrieval=true
+db.user=consigndesk
+db.password=the-password-you-chose
+```
+
+Start the MySQL service on that PC, then launch `ConsignDesk.exe`. Here, `localhost` means the computer running the app. The app and database can stay entirely on the demo PC; the controlling computer does not need MySQL, Java, or a copy of the database. Do not expose MySQL directly to the public internet.
+
 ```powershell
-.
-build.bat
-run.bat
+.\build.bat
+.\run.bat
 ```
 
 Or run directly:
@@ -74,3 +93,4 @@ ConsignDesk/
 ## Credits
 
 Built as a student project from the supplied Group 15 case narrative and database materials. Review the rules with the instructor before using it as evidence of full case coverage; the application scope follows the supplied initial schema and its stated rules.
+
