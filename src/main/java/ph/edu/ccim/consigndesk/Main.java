@@ -47,15 +47,15 @@ public final class Main {
 
     private static void menu() {
         while (true) {
-            System.out.printf("%n%s  OVERVIEW%s%n  1  Dashboard and alerts     2  Store ledger       3  Stock by placement%n  4  Sales and settlement      5  Returns            6  Product performance%n  7  Overdue balances          8  Monthly summary    9  Export report to CSV%n%n%s  RECORDS%s%n 10  Stores                    11  Products           12  New placement%n 13  Record sale               14  Record return     15  Record remittance%n  0  Exit%n", C, M, C, M);
+            System.out.printf("%n%s  OVERVIEW%s%n  1  Dashboard and activity   2  Store ledger       3  Stock by placement%n  4  Sales and settlement      5  Returns            6  Product performance%n  7  Monthly summary           8  Export report to CSV%n%n%s  RECORDS%s%n  9  Stores                   10  Products           11  New placement%n 12  Record sale              13  Record return     14  Record remittance%n  0  Exit%n", C, M, C, M);
             switch (ask("Choose", "1")) {
                 case "1" -> safe(Main::dashboard); case "2" -> safe(Main::storeLedger); case "3" -> safe(Main::stockReport);
                 case "4" -> safe(Main::salesReport); case "5" -> safe(Main::returnsReport); case "6" -> safe(Main::productReport);
-                case "7" -> safe(Main::overdueReport); case "8" -> safe(Main::monthlyReport); case "9" -> safe(Main::exportCsv);
-                case "10" -> safe(Main::manageStores); case "11" -> safe(Main::manageProducts); case "12" -> safe(Main::newPlacement);
-                case "13" -> safe(Main::recordSale); case "14" -> safe(Main::recordReturn); case "15" -> safe(Main::recordRemittance);
+                case "7" -> safe(Main::monthlyReport); case "8" -> safe(Main::exportCsv);
+                case "9" -> safe(Main::manageStores); case "10" -> safe(Main::manageProducts); case "11" -> safe(Main::newPlacement);
+                case "12" -> safe(Main::recordSale); case "13" -> safe(Main::recordReturn); case "14" -> safe(Main::recordRemittance);
                 case "0" -> { try { db.close(); } catch (SQLException ignored) {} System.out.println("\n  Session closed. See you next time.\n"); return; }
-                default -> note("Choose a number from 0 to 15.");
+                default -> note("Choose a number from 0 to 14.");
             }
         }
     }
@@ -94,14 +94,14 @@ public final class Main {
     }
     private static void dashboard() throws SQLException {
         rows("Portfolio at a glance", "SELECT (SELECT COUNT(*) FROM stores WHERE storest='Active') active_stores,(SELECT COUNT(*) FROM products WHERE prodst='Active') active_products,(SELECT COUNT(*) FROM placements) placement_lines,(SELECT COALESCE(SUM(qty*saleprc),0) FROM movements WHERE movetype='Sale') gross_sales,(SELECT COALESCE(SUM(due-allocated),0) FROM (SELECT m.move_no,ROUND(m.qty*m.saleprc*(1-p.commrate/100),2) due,COALESCE(r.allocated,0) allocated FROM movements m JOIN placements p ON p.place_no=m.place_no LEFT JOIN (SELECT move_no,SUM(amount) allocated FROM remittances GROUP BY move_no) r ON r.move_no=m.move_no WHERE m.movetype='Sale') x) open_balance");
-        rows("Needs attention", "SELECT s.store_no,s.storname,COUNT(*) overdue_sales,FORMAT(SUM(b.due-b.paid),2) overdue_due FROM (SELECT m.move_no,m.place_no,m.eventdt,DATE_ADD(m.eventdt,INTERVAL p.due_days DAY) due_date,ROUND(m.qty*m.saleprc*(1-p.commrate/100),2) due,COALESCE(SUM(r.amount),0) paid FROM movements m JOIN placements p ON p.place_no=m.place_no LEFT JOIN remittances r ON r.move_no=m.move_no WHERE m.movetype='Sale' GROUP BY m.move_no) b JOIN placements p ON p.place_no=b.place_no JOIN stores s ON s.store_no=p.store_no WHERE b.due_date<CURDATE() AND b.due>b.paid GROUP BY s.store_no,s.storname ORDER BY SUM(b.due-b.paid) DESC LIMIT 8");
+        rows("Recent sales", "SELECT m.move_no,s.storname,pr.prodname,m.eventdt,m.qty,ROUND(m.qty*m.saleprc,2) gross FROM movements m JOIN placements p ON p.place_no=m.place_no JOIN stores s ON s.store_no=p.store_no JOIN products pr ON pr.prodcode=p.prodcode WHERE m.movetype='Sale' ORDER BY m.eventdt DESC LIMIT 8");
+        rows("Recent receipt allocations", "SELECT r.rcpt_no,r.alloc_no,s.storname,r.recvdate,r.amount,r.paymode FROM remittances r JOIN movements m ON m.move_no=r.move_no JOIN placements p ON p.place_no=m.place_no JOIN stores s ON s.store_no=p.store_no ORDER BY r.recvdate DESC,r.rcpt_no,r.alloc_no LIMIT 8");
     }
     private static void storeLedger() throws SQLException { String store=required("Store number"); rows("Store activity — "+store,"SELECT m.move_no,m.eventdt,p.place_no,pr.prodname,m.movetype,m.qty,m.saleprc,ROUND(m.qty*m.saleprc*(1-p.commrate/100),2) supplier_due,COALESCE(r.paid,0) remitted FROM movements m JOIN placements p ON p.place_no=m.place_no JOIN products pr ON pr.prodcode=p.prodcode LEFT JOIN (SELECT move_no,SUM(amount) paid FROM remittances GROUP BY move_no) r ON r.move_no=m.move_no WHERE p.store_no=? ORDER BY m.eventdt DESC,m.move_no DESC",store); }
     private static void stockReport() throws SQLException { rows("Units still held by stores", "SELECT p.place_no,p.delivref,s.storname,pr.prodname,p.placedt,p.qty placed,COALESCE(SUM(m.qty),0) accounted,p.qty-COALESCE(SUM(m.qty),0) remaining FROM placements p JOIN stores s ON s.store_no=p.store_no JOIN products pr ON pr.prodcode=p.prodcode LEFT JOIN movements m ON m.place_no=p.place_no GROUP BY p.place_no ORDER BY p.placedt DESC"); }
     private static void salesReport() throws SQLException { rows("Sales and remittance balance","SELECT m.move_no,m.eventdt,s.storname,pr.prodname,m.qty,m.saleprc,ROUND(m.qty*m.saleprc*(1-p.commrate/100),2) supplier_due,COALESCE(SUM(r.amount),0) received,ROUND(m.qty*m.saleprc*(1-p.commrate/100),2)-COALESCE(SUM(r.amount),0) balance FROM movements m JOIN placements p ON p.place_no=m.place_no JOIN stores s ON s.store_no=p.store_no JOIN products pr ON pr.prodcode=p.prodcode LEFT JOIN remittances r ON r.move_no=m.move_no WHERE m.movetype='Sale' GROUP BY m.move_no ORDER BY m.eventdt DESC LIMIT 200"); }
     private static void returnsReport() throws SQLException { rows("Returns recorded","SELECT m.move_no,m.eventdt,s.storname,pr.prodname,m.qty,m.retwhy,m.itemcond,m.remarks FROM movements m JOIN placements p ON p.place_no=m.place_no JOIN stores s ON s.store_no=p.store_no JOIN products pr ON pr.prodcode=p.prodcode WHERE m.movetype='Return' ORDER BY m.eventdt DESC LIMIT 200"); }
     private static void productReport() throws SQLException { rows("Product movement","SELECT pr.prodcode,pr.prodname,COALESCE(SUM(CASE WHEN m.movetype='Sale' THEN m.qty ELSE 0 END),0) units_sold,COALESCE(SUM(CASE WHEN m.movetype='Sale' THEN m.qty*m.saleprc ELSE 0 END),0) gross_sales FROM products pr LEFT JOIN placements p ON p.prodcode=pr.prodcode LEFT JOIN movements m ON m.place_no=p.place_no GROUP BY pr.prodcode ORDER BY gross_sales DESC"); }
-    private static void overdueReport() throws SQLException { rows("Past due, unpaid sales","SELECT m.move_no,s.storname,m.eventdt,DATE_ADD(m.eventdt,INTERVAL p.due_days DAY) due_date,ROUND(m.qty*m.saleprc*(1-p.commrate/100),2) supplier_due,COALESCE(SUM(r.amount),0) received,ROUND(m.qty*m.saleprc*(1-p.commrate/100),2)-COALESCE(SUM(r.amount),0) balance FROM movements m JOIN placements p ON p.place_no=m.place_no JOIN stores s ON s.store_no=p.store_no LEFT JOIN remittances r ON r.move_no=m.move_no WHERE m.movetype='Sale' GROUP BY m.move_no HAVING due_date<CURDATE() AND balance>0 ORDER BY due_date"); }
     private static void monthlyReport() throws SQLException { rows("Monthly sales (event date)","SELECT DATE_FORMAT(eventdt,'%Y-%m') month,COUNT(*) sale_lines,SUM(qty) units,ROUND(SUM(qty*saleprc),2) gross,ROUND(SUM(ROUND(qty*saleprc*(1-p.commrate/100),2)),2) supplier_due FROM movements m JOIN placements p ON p.place_no=m.place_no WHERE movetype='Sale' GROUP BY DATE_FORMAT(eventdt,'%Y-%m') ORDER BY month DESC"); }
 
     private static void stores() throws SQLException { rows("Registered stores","SELECT store_no,storname,cityname,contact,storest FROM stores ORDER BY storname"); }
@@ -185,10 +185,9 @@ public final class Main {
     private static <T>T transaction(Tx<T> body)throws SQLException{boolean auto=db.getAutoCommit();db.setAutoCommit(false);try{T v=body.run();db.commit();return v;}catch(Exception e){try{db.rollback();}catch(SQLException ignored){}if(e instanceof SQLException s)throw s;if(e instanceof RuntimeException r)throw r;throw new SQLException(e);}finally{db.setAutoCommit(auto);}}
 
     private static void exportCsv() throws SQLException {
-        String view=enumChoice("Report","sales","stock","overdue","monthly"); String sql=switch(view){
+        String view=enumChoice("Report","sales","stock","monthly"); String sql=switch(view){
             case "sales"->"SELECT m.move_no,m.eventdt,s.storname,pr.prodname,m.qty,m.saleprc,ROUND(m.qty*m.saleprc*(1-p.commrate/100),2) supplier_due,COALESCE(SUM(r.amount),0) received FROM movements m JOIN placements p ON p.place_no=m.place_no JOIN stores s ON s.store_no=p.store_no JOIN products pr ON pr.prodcode=p.prodcode LEFT JOIN remittances r ON r.move_no=m.move_no WHERE m.movetype='Sale' GROUP BY m.move_no";
             case "stock"->"SELECT p.place_no,p.delivref,s.storname,pr.prodname,p.qty placed,p.qty-COALESCE(SUM(m.qty),0) remaining FROM placements p JOIN stores s ON s.store_no=p.store_no JOIN products pr ON pr.prodcode=p.prodcode LEFT JOIN movements m ON m.place_no=p.place_no GROUP BY p.place_no";
-            case "overdue"->"SELECT m.move_no,s.storname,m.eventdt,DATE_ADD(m.eventdt,INTERVAL p.due_days DAY) due_date,ROUND(m.qty*m.saleprc*(1-p.commrate/100),2)-COALESCE(SUM(r.amount),0) balance FROM movements m JOIN placements p ON p.place_no=m.place_no JOIN stores s ON s.store_no=p.store_no LEFT JOIN remittances r ON r.move_no=m.move_no WHERE m.movetype='Sale' GROUP BY m.move_no HAVING due_date<CURDATE() AND balance>0";
             default->"SELECT DATE_FORMAT(eventdt,'%Y-%m') month,COUNT(*) sale_lines,SUM(qty) units,ROUND(SUM(qty*saleprc),2) gross FROM movements WHERE movetype='Sale' GROUP BY DATE_FORMAT(eventdt,'%Y-%m') ORDER BY month";};
         Path dir=Path.of("exports");Path file=dir.resolve(view+"-"+LocalDate.now()+".csv");
         try{Files.createDirectories(dir);}catch(IOException e){throw new SQLException("Could not create export directory: "+e.getMessage(),e);}
@@ -200,3 +199,4 @@ public final class Main {
     }
     private static String csv(String v){if(v==null)return "";return "\""+v.replace("\"","\"\"")+"\"";}
 }
+
