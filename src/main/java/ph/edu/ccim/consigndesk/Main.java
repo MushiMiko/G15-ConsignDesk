@@ -11,7 +11,7 @@ import java.util.*;
 
 /** A small, transaction-aware terminal application for the G15 consignment case. */
 public final class Main {
-    private static final Scanner IN = new Scanner(System.in, StandardCharsets.UTF_8);
+    private static final Scanner IN = new Scanner(System.in);
     private static Connection db;
     private static final String C = "\u001b[36m", G = "\u001b[32m", Y = "\u001b[33m", R = "\u001b[31m", M = "\u001b[0m";
 
