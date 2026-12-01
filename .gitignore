@@ -1,0 +1,8 @@
+target/
+config.properties
+exports/
+*.log
+.idea/
+.vscode/
+*.iml
+Thumbs.db
