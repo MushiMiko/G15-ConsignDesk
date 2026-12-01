@@ -29,7 +29,9 @@ The app works with the initial case design. It does not silently redesign the in
 
 ## Build and run
 
-On Windows, run `build.bat`, then double-click `run.bat`. The packaged `target/consigndesk-1.0.0.jar` is an executable Java archive with the MySQL driver bundled. Java must be installed on the computer running the JAR. The GitHub Actions workflow also creates a Windows app bundle with a private runtime, so the release ZIP runs without a separate Java installation.
+On Windows, run `build.bat`, then double-click `run.bat`. The packaged `target/consigndesk-1.0.0.jar` is an executable Java archive with the MySQL driver bundled. Java must be installed on the computer running the JAR. GitHub Actions also builds a Windows app bundle with its own Java runtime, plus a launcher and configuration starter.
+
+For the downloaded Windows ZIP, extract it, copy `config.properties.example` to `config.properties`, enter your MySQL credentials, then run `run-windows-app.bat`. You do not need a separate Java installation for that bundle.
 
 ```powershell
 .
@@ -66,6 +68,7 @@ ConsignDesk/
   config.properties.example
   build.bat
   run.bat
+  run-windows-app.bat
 ```
 
 ## Credits
