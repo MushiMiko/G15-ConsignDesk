@@ -8,8 +8,8 @@ A desktop Java application for the Group 15 consignor case. It connects to the s
 - New placement recording using historical agreed price, commission and due terms
 - Sale and return recording with placement date and available-quantity checks
 - Remittance allocations with sale-due, receipt consistency and same-store checks
-- Desktop dashboard, store activity, on-hand stock, sales, returns, product performance, overdue balances and monthly reports
-- CSV export for sales, stock, overdue balances and monthly summaries
+- Desktop dashboard, searchable record listings, on-hand stock, sales, returns and remittance allocations
+- The four member-owned case reports with inclusive date ranges, optional filters, minimum thresholds and filtered CSV export
 - Prepared SQL statements and transactions for writes
 - The exact starter schema and educational sample records supplied with the case
 
@@ -67,11 +67,12 @@ java -jar target/consigndesk-1.0.0.jar
 
 ## Case rules reflected in the app
 
-- A placement is one store/product line; its saved terms remain historical facts.
+- A placement is one store/product line; its saved terms remain historical facts, and lines sharing a delivery reference must agree on store and date.
 - Sale price is the final per-unit price. The supplier due is `qty × sale price × (1 − commission / 100)`, rounded per sale line to two decimal places by MySQL.
-- Sales and returns both reduce store-held stock. An event must be on or after placement; its recorded date cannot be earlier than its event date.
+- Sales and returns both reduce store-held stock. An event must be on or after placement; its recorded date cannot be earlier than its event date. Backdated entries are checked against the full dated movement history.
 - Receipt allocations can only reference sales. They cannot exceed the outstanding supplier due. Allocations sharing a receipt must have a common date, payment mode, reference and store.
 - Cash can have no payment reference. Bank transfers and checks require one.
+- The dashboard does not infer an invoice due date or aging policy from `due_days`; it shows current sales and receipt activity and the derived supplier balance.
 - The initial schema intentionally omits constraints that the case says the application must enforce. Writes are parameterized and grouped in transactions; no stored balances are kept.
 
 ## Notes for the DB Design exercise
